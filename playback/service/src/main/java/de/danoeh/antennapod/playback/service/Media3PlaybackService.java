@@ -1,8 +1,14 @@
 package de.danoeh.antennapod.playback.service;
 
+import android.content.Context;
 import android.content.Intent;
+import android.media.AudioDeviceCallback;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
 import android.media.audiofx.LoudnessEnhancer;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.webkit.URLUtil;
@@ -112,6 +118,11 @@ public class Media3PlaybackService extends MediaLibraryService {
                 NotificationUtils.CHANNEL_ID_PLAYING, R.string.notification_channel_playing);
         notificationProvider.setSmallIcon(R.drawable.ic_notification);
         setMediaNotificationProvider(notificationProvider);
+
+        audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (audioManager != null) {
+            audioManager.registerAudioDeviceCallback(audioDeviceCallback, null);
+        }
 
         exoPlayer = ExoPlayerUtils.buildPlayer(this);
         exoPlayer.addListener(new Player.Listener() {
@@ -504,7 +515,40 @@ public class Media3PlaybackService extends MediaLibraryService {
         if (mediaSession != null) {
             mediaSession.release();
         }
+        if (audioManager != null) {
+            audioManager.unregisterAudioDeviceCallback(audioDeviceCallback);
+        }
         super.onDestroy();
+    }
+
+    private static final long BLUETOOTH_AUTOPLAY_IGNORE_WINDOW_MS = 5000;
+    private static volatile long lastBluetoothConnectElapsedMs = 0;
+    private AudioManager audioManager;
+    private boolean initialAudioDevicesReported = false;
+    private final AudioDeviceCallback audioDeviceCallback = new AudioDeviceCallback() {
+        @Override
+        public void onAudioDevicesAdded(AudioDeviceInfo[] addedDevices) {
+            if (!initialAudioDevicesReported) {
+                initialAudioDevicesReported = true;
+                return;
+            }
+            for (AudioDeviceInfo device : addedDevices) {
+                int type = device.getType();
+                if (type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
+                        || type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+                        || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                                && type == AudioDeviceInfo.TYPE_BLE_HEADSET)) {
+                    lastBluetoothConnectElapsedMs = SystemClock.elapsedRealtime();
+                    break;
+                }
+            }
+        }
+    };
+
+    public static boolean isRecentBluetoothConnect() {
+        return lastBluetoothConnectElapsedMs > 0
+                && SystemClock.elapsedRealtime() - lastBluetoothConnectElapsedMs
+                        < BLUETOOTH_AUTOPLAY_IGNORE_WINDOW_MS;
     }
 
     private void setupPositionObserver() {
@@ -864,7 +908,6 @@ public class Media3PlaybackService extends MediaLibraryService {
         queueLoaderDisposable = Maybe.fromCallable(() -> {
             FeedItem nextItem = DBReader.getNextInQueue(item);
             boolean hasNext = nextItem != null && nextItem.getMedia() != null;
-            updateDatabaseAfterPlayback(media, startPosition, ended, wasSkipped, hasNext, deleteAndMarkPlayed);
             if (hasNext) {
                 return new Pair<>(nextItem.getMedia(),
                         MediaItemAdapter.fromPlayable(Media3PlaybackService.this, nextItem.getMedia(), false));
@@ -878,12 +921,16 @@ public class Media3PlaybackService extends MediaLibraryService {
                             final FeedMedia nextMedia = pair.first;
                             final MediaItem nextMediaItem = pair.second;
                             if (player == null || confirmStreamingIfNeeded(nextMedia)) {
+                                updateDatabaseAfterPlayback(media, startPosition, ended, wasSkipped, true,
+                                        deleteAndMarkPlayed);
                                 return;
                             }
                             switchToPlayable(nextMedia);
-                            player.setPlayWhenReady(deleteAndMarkPlayed ? wasPlaying : UserPreferences.isFollowQueue());
+                            player.setPlayWhenReady(wasSkipped ? wasPlaying : UserPreferences.isFollowQueue());
                             player.setMediaItem(nextMediaItem, SkipUtils.skipIntroIfNecessary(this, nextMedia));
                             player.prepare();
+                            updateDatabaseAfterPlayback(media, startPosition, ended, wasSkipped, true,
+                                    deleteAndMarkPlayed);
                         },
                         error -> Log.e(TAG, "Failed to load next queue item", error),
                         () -> {
@@ -891,6 +938,8 @@ public class Media3PlaybackService extends MediaLibraryService {
                             player.stop();
                             player.clearMediaItems();
                             PlaybackPreferences.writeNoMediaPlaying();
+                            updateDatabaseAfterPlayback(media, startPosition, ended, wasSkipped, false,
+                                    deleteAndMarkPlayed);
                             EventBus.getDefault().post(new PlayerStatusEvent());
                             EventBus.getDefault().post(
                                     new PlaybackServiceEvent(PlaybackServiceEvent.Action.SERVICE_SHUT_DOWN));

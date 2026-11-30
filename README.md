@@ -16,13 +16,19 @@ https://github.com/tsahiasher/AntennaPod/releases
 
 > **Installing from official AntennaPod:** Because this fork uses the same package ID (`de.danoeh.antennapod`) signed with a different key, export a database backup (*Settings → Import/Export → Database export*) and uninstall official AntennaPod before installing this APK, then import your backup. Google Play will not overwrite this build with official updates.
 
-### Latest Release (v3.13.0-custom.2)
+### Latest Release (v3.13.0-custom.3)
+
+- Added **Player** as an option under **Settings → User interface → Default page** (launches straight into the full-screen player and returns to it on Back press)
+- Fix: short-press Skip (on the player screen, lock screen, or floating notification) now automatically starts playing the next episode whenever playback was active
+- Fix: pressing the earphone button to resume after pausing now works reliably, while still ignoring unwanted Bluetooth auto-play right after connecting
+
+### Previous Releases
+
+#### v3.13.0-custom.2
 
 - Fix: chapter navigation arrows on the player screen now work before the first chapter starts (for episodes whose first chapter begins after `00:00`)
 - Episode lists: show the podcast name in small text between the date/size line and the episode title
 - Context menu: added **Episode Notes** to the long-press menu across all episode list screens so you can still open show notes directly while background playback continues
-
-### Previous Releases
 
 #### v3.13.0-custom.1
 
@@ -62,11 +68,13 @@ All changes below are branched from `master` and merged into `fixes`, sorted by 
    - Displays the podcast name in small secondary text between the date/size row and the episode title across Queue, Episodes, Downloads, Inbox, and Playback History.
 8. **Fix Chapter Navigation Arrows Before First Chapter** (`improve_player`):
    - Allows the Next/Prev chapter arrows on the player screen to work even when playback is before the start timestamp of the first chapter.
-9. **Ignore Unwanted Bluetooth Auto-Play** (`improve_player`):
-   - Ignores `KEYCODE_MEDIA_PLAY` and Bluetooth playback resumption events when AntennaPod is not actively playing.
-10. **Minimize App on Back Press from Full-Screen Player** (`improve_player`):
+9. **Player as Default Page** (`fixes`):
+   - Added **Player** to **Settings → User interface → Default page** so the app can launch directly into the full-screen player and return to it on Back press.
+10. **Ignore Unwanted Bluetooth Auto-Play** (`improve_player`):
+    - Ignores automatic `KEYCODE_MEDIA_PLAY` and Bluetooth playback resumption events immediately after a Bluetooth device connects (5-second window) when not actively playing, while keeping manual earphone pause/resume clicks working.
+11. **Minimize App on Back Press from Full-Screen Player** (`improve_player`):
     - Pressing Back while the full-screen player is expanded minimizes the UI (`moveTaskToBack(true)`) while playback continues in the background.
-11. **Remove "Clear queue" from Queue Overflow Menu** (`improve_queue`):
+12. **Remove "Clear queue" from Queue Overflow Menu** (`improve_queue`):
     - Removed the "Clear queue" item from the Queue screen's `⋮` menu to prevent accidentally clearing the queue.
 
 ### Redesigned Player Screen Mockup

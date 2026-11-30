@@ -111,6 +111,7 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
     private LockableBottomSheetBehavior<FragmentContainerView> sheetBehavior;
     private OnBackPressedCallback bottomSheetBackPressedCallback;
     private OnBackPressedCallback openDefaultPageBackPressedCallback;
+    private boolean openPlayerOnStart = false;
     private int lastTheme = 0;
     private Insets systemBarInsets = Insets.NONE;
 
@@ -180,7 +181,9 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
         final FragmentManager fm = getSupportFragmentManager();
         fm.addOnBackStackChangedListener(this::updateMainBackCallbackEnabledState);
         if (fm.findFragmentByTag(MAIN_FRAGMENT_TAG) == null) {
-            if (!UserPreferences.DEFAULT_PAGE_REMEMBER.equals(UserPreferences.getDefaultPage())) {
+            if (UserPreferences.DEFAULT_PAGE_PLAYER.equals(UserPreferences.getDefaultPage())) {
+                loadFragment(QueueFragment.TAG, null);
+            } else if (!UserPreferences.DEFAULT_PAGE_REMEMBER.equals(UserPreferences.getDefaultPage())) {
                 loadFragment(UserPreferences.getDefaultPage(), null);
             } else {
                 String lastFragment = NavDrawerFragment.getLastNavFragment(this);
@@ -216,6 +219,11 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
                 moveTaskToBack(true);
             }
         };
+        if (savedInstanceState == null
+                && UserPreferences.DEFAULT_PAGE_PLAYER.equals(UserPreferences.getDefaultPage())
+                && PlaybackPreferences.getCurrentlyPlayingFeedMediaId() != PlaybackPreferences.NO_MEDIA_PLAYING) {
+            openPlayerOnStart = true;
+        }
 
         FeedUpdateManager.getInstance().restartUpdateAlarm(this, false);
         SynchronizationQueue.getInstance().syncIfNotSyncedRecently();
@@ -413,11 +421,15 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
         sheetBehavior.setGestureInsetBottomIgnored(true);
 
         FragmentContainerView playerView = findViewById(R.id.playerFragment);
-        ViewGroup.MarginLayoutParams playerParams = (ViewGroup.MarginLayoutParams) playerView.getLayoutParams();
-        playerParams.setMargins(systemBarInsets.left, 0, systemBarInsets.right, 0);
-        playerView.setLayoutParams(playerParams);
+        if (playerView != null) {
+            ViewGroup.MarginLayoutParams playerParams = (ViewGroup.MarginLayoutParams) playerView.getLayoutParams();
+            playerParams.setMargins(systemBarInsets.left, 0, systemBarInsets.right, 0);
+            playerView.setLayoutParams(playerParams);
+        }
         RelativeLayout playerContent = findViewById(R.id.playerContent);
-        playerContent.setPadding(systemBarInsets.left, systemBarInsets.top, systemBarInsets.right, 0);
+        if (playerContent != null) {
+            playerContent.setPadding(systemBarInsets.left, systemBarInsets.top, systemBarInsets.right, 0);
+        }
     }
 
     public Fragment createFragmentInstance(String tag, Bundle args) {
@@ -470,6 +482,15 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
     }
 
     public void loadFragment(String tag, Bundle args) {
+        if (UserPreferences.DEFAULT_PAGE_PLAYER.equals(tag)) {
+            loadFragment(QueueFragment.TAG, args);
+            if (sheetBehavior != null
+                    && PlaybackPreferences.getCurrentlyPlayingFeedMediaId() != PlaybackPreferences.NO_MEDIA_PLAYING) {
+                setPlayerVisible(true);
+                sheetBehavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+            }
+            return;
+        }
         NavDrawerFragment.saveLastNavFragment(this, tag);
         if (bottomNavigation != null) {
             bottomNavigation.updateSelectedItem(tag);
@@ -589,6 +610,15 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
     protected void onResume() {
         super.onResume();
         handleNavIntent();
+        if (openPlayerOnStart) {
+            openPlayerOnStart = false;
+            if (PlaybackPreferences.getCurrentlyPlayingFeedMediaId() != PlaybackPreferences.NO_MEDIA_PLAYING) {
+                setPlayerVisible(true);
+                sheetBehavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+                bottomSheetCallback.onSlide(null, 1.0f);
+                bottomSheetBackPressedCallback.setEnabled(true);
+            }
+        }
 
         boolean hasBottomNavigation = bottomNavigation != null;
         if (lastTheme != ThemeSwitcher.getNoTitleTheme(this)
@@ -640,8 +670,12 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
 
     private void updateMainBackCallbackEnabledState() {
         String defaultPage = UserPreferences.getDefaultPage();
+        boolean isDefaultPlayer = UserPreferences.DEFAULT_PAGE_PLAYER.equals(defaultPage);
+        boolean hasPlayable = PlaybackPreferences.getCurrentlyPlayingFeedMediaId()
+                != PlaybackPreferences.NO_MEDIA_PLAYING;
         boolean shouldEnable = getSupportFragmentManager().getBackStackEntryCount() > 0
-                || (!NavDrawerFragment.getLastNavFragment(this).equals(defaultPage)
+                || (isDefaultPlayer && hasPlayable)
+                || (!isDefaultPlayer && !NavDrawerFragment.getLastNavFragment(this).equals(defaultPage)
                         && !UserPreferences.DEFAULT_PAGE_REMEMBER.equals(defaultPage))
                 || (UserPreferences.backButtonOpensDrawer() && drawerLayout != null
                         && bottomNavigation == null && !drawerLayout.isDrawerOpen(navDrawer));
@@ -658,6 +692,13 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
             String defaultPage = UserPreferences.getDefaultPage();
             if (getSupportFragmentManager().getBackStackEntryCount() > 0) {
                 getSupportFragmentManager().popBackStack();
+            } else if (UserPreferences.DEFAULT_PAGE_PLAYER.equals(defaultPage)) {
+                if (PlaybackPreferences.getCurrentlyPlayingFeedMediaId() != PlaybackPreferences.NO_MEDIA_PLAYING) {
+                    setPlayerVisible(true);
+                    sheetBehavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+                } else {
+                    finish();
+                }
             } else if (!NavDrawerFragment.getLastNavFragment(MainActivity.this).equals(defaultPage)
                     && !UserPreferences.DEFAULT_PAGE_REMEMBER.equals(defaultPage)) {
                 loadFragment(defaultPage, null);

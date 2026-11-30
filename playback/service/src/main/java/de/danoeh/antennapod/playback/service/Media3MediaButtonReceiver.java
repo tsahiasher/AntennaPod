@@ -40,7 +40,8 @@ public class Media3MediaButtonReceiver extends MediaButtonReceiver {
             return;
         }
 
-        if (keyEvent.getKeyCode() == KeyEvent.KEYCODE_MEDIA_PLAY) {
+        if (keyEvent.getKeyCode() == KeyEvent.KEYCODE_MEDIA_PLAY
+                && Media3PlaybackService.isRecentBluetoothConnect()) {
             return;
         }
 
