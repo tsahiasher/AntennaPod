@@ -72,11 +72,6 @@ public class QueueRecyclerAdapter extends EpisodeItemListAdapter {
         if (inActionMode()) {
             holder.dragHandle.setOnTouchListener(null);
             holder.coverHolder.setOnTouchListener(null);
-        } else {
-            FeedItem item = holder.getFeedItem();
-            if (item != null && item.hasMedia()) {
-                holder.secondaryActionButton.setOnClickListener(v -> playEpisode(item));
-            }
         }
 
         holder.isInQueue.setVisibility(View.GONE);
