@@ -1,5 +1,6 @@
 package de.danoeh.antennapod.playback.service;
 
+import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioDeviceCallback;
@@ -90,6 +91,7 @@ import java.util.concurrent.TimeUnit;
 public class Media3PlaybackService extends MediaLibraryService {
     private static final String TAG = "M3PlaybackService";
     private static final long POSITION_SAVE_INTERVAL_MS = 5000;
+    private static final long IDLE_STOP_DELAY_MINUTES = 10;
     private ExoPlayer exoPlayer;
     private Player player;
     private MediaLibrarySession mediaSession;
@@ -99,6 +101,7 @@ public class Media3PlaybackService extends MediaLibraryService {
     private Disposable mediaLoaderDisposable;
     private Disposable positionObserverDisposable;
     private Disposable queueLoaderDisposable;
+    private Disposable idleStopDisposable;
     private long lastPositionSaveTime = 0;
     private String playedMediaId = null;
     private int playbackStartPosition = -1;
@@ -112,6 +115,7 @@ public class Media3PlaybackService extends MediaLibraryService {
     @Override
     public void onCreate() {
         super.onCreate();
+        serviceCreated = true;
         EventBus.getDefault().register(this);
         DefaultMediaNotificationProvider notificationProvider = new DefaultMediaNotificationProvider(this,
                 session -> R.id.notification_playing,
@@ -406,6 +410,9 @@ public class Media3PlaybackService extends MediaLibraryService {
         @Override
         public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
             PlaybackService.isRunning = !Util.shouldShowPlayButton(player);
+            if (PlaybackService.isRunning) {
+                cancelIdleStop();
+            }
             updatePlaybackPreferences();
         }
 
@@ -417,10 +424,12 @@ public class Media3PlaybackService extends MediaLibraryService {
                 saveCurrentPosition();
             }
             if (PlaybackService.isRunning) {
+                cancelIdleStop();
                 lastPositionSaveTime = System.currentTimeMillis();
                 setupPositionObserver();
             } else {
                 cancelPositionObserver();
+                scheduleIdleStop();
                 saveCurrentPosition();
                 if (currentPlayable != null) {
                     SynchronizationQueue.getInstance().enqueueEpisodePlayed(currentPlayable,
@@ -489,6 +498,7 @@ public class Media3PlaybackService extends MediaLibraryService {
     public void onDestroy() {
         PlaybackService.isRunning = false;
         cancelPositionObserver();
+        cancelIdleStop();
         if (sleepTimer != null) {
             sleepTimer.stop();
             sleepTimer = null;
@@ -518,7 +528,14 @@ public class Media3PlaybackService extends MediaLibraryService {
         if (audioManager != null) {
             audioManager.unregisterAudioDeviceCallback(audioDeviceCallback);
         }
+        serviceCreated = false;
         super.onDestroy();
+    }
+
+    private static volatile boolean serviceCreated = false;
+
+    public static boolean isServiceCreated() {
+        return serviceCreated;
     }
 
     private static final long BLUETOOTH_AUTOPLAY_IGNORE_WINDOW_MS = 5000;
@@ -591,6 +608,41 @@ public class Media3PlaybackService extends MediaLibraryService {
             positionObserverDisposable.dispose();
             positionObserverDisposable = null;
         }
+    }
+
+    @UnstableApi
+    private void scheduleIdleStop() {
+        cancelIdleStop();
+        idleStopDisposable = Observable.timer(IDLE_STOP_DELAY_MINUTES, TimeUnit.MINUTES)
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(ignored -> stopAfterIdle(),
+                        error -> Log.e(TAG, "Idle stop timer error", error));
+    }
+
+    private void cancelIdleStop() {
+        if (idleStopDisposable != null) {
+            idleStopDisposable.dispose();
+            idleStopDisposable = null;
+        }
+    }
+
+    @UnstableApi
+    private void stopAfterIdle() {
+        if (PlaybackService.isRunning) {
+            return;
+        }
+        saveCurrentPosition();
+        if (player != null) {
+            player.stop();
+            player.clearMediaItems();
+        }
+        currentPlayable = null;
+        stopForeground(STOP_FOREGROUND_REMOVE);
+        NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (notificationManager != null) {
+            notificationManager.cancel(R.id.notification_playing);
+        }
+        stopSelf();
     }
 
     @OptIn(markerClass = UnstableApi.class)

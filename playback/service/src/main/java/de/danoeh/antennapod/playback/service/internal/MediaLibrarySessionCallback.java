@@ -47,7 +47,6 @@ import io.reactivex.rxjava3.schedulers.Schedulers;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 
 public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLibrarySession.Callback {
     private static final String TAG = "M3SessionCallback";
@@ -345,8 +344,7 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
     public ListenableFuture<MediaSession.MediaItemsWithStartPosition> onPlaybackResumption(
             @NonNull MediaSession mediaSession, @NonNull MediaSession.ControllerInfo controller) {
         Log.d(TAG, "onPlaybackResumption() called");
-        if (controller.getPackageName().toLowerCase(Locale.ROOT).contains("bluetooth")
-                && Media3PlaybackService.isRecentBluetoothConnect()) {
+        if (!context.getPackageName().equals(controller.getPackageName())) {
             return Futures.immediateFailedFuture(new UnsupportedOperationException());
         }
         return playbackResumption(false);
