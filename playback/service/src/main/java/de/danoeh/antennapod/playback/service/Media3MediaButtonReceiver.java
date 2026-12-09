@@ -11,6 +11,7 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaButtonReceiver;
 import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
+import de.danoeh.antennapod.ui.appstartintent.MediaButtonStarter;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
@@ -20,6 +21,11 @@ public class Media3MediaButtonReceiver extends MediaButtonReceiver {
 
     @Override
     public void onReceive(Context context, @Nullable Intent intent) {
+        boolean fromWidget = intent != null && MediaButtonStarter.MEDIA_BUTTON_SOURCE_WIDGET.equals(
+                intent.getStringExtra(MediaButtonStarter.EXTRA_MEDIA_BUTTON_SOURCE));
+        if (!Media3PlaybackService.isServiceCreated() && !fromWidget) {
+            return;
+        }
         KeyEvent keyEvent = intent != null ? intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT) : null;
         if (keyEvent == null || !Intent.ACTION_MEDIA_BUTTON.equals(intent.getAction())
                 || keyEvent.getAction() != KeyEvent.ACTION_DOWN || keyEvent.getRepeatCount() != 0) {
