@@ -16,13 +16,19 @@ https://github.com/tsahiasher/AntennaPod/releases
 
 > **Installing from official AntennaPod:** Because this fork uses the same package ID (`de.danoeh.antennapod`) signed with a different key, export a database backup (*Settings → Import/Export → Database export*) and uninstall official AntennaPod before installing this APK, then import your backup. Google Play will not overwrite this build with official updates.
 
-### Latest Release (v3.13.0-custom.3)
+### Latest Release (v3.13.0-custom.4)
+
+- Queue: tapping the download button on an undownloaded episode now offers/starts a download (including the mobile data prompt when not on Wi-Fi), matching the Episodes page instead of streaming
+- Playback: earphone/Bluetooth button clicks no longer cold-start AntennaPod after it has been closed
+- Playback: automatically stop the playback service and dismiss the lock-screen notification after 10 minutes of being paused
+
+### Previous Releases
+
+#### v3.13.0-custom.3
 
 - Added **Player** as an option under **Settings → User interface → Default page** (launches straight into the full-screen player and returns to it on Back press)
 - Fix: short-press Skip (on the player screen, lock screen, or floating notification) now automatically starts playing the next episode whenever playback was active
 - Fix: pressing the earphone button to resume after pausing now works reliably, while still ignoring unwanted Bluetooth auto-play right after connecting
-
-### Previous Releases
 
 #### v3.13.0-custom.2
 
@@ -70,8 +76,9 @@ All changes below are branched from `master` and merged into `fixes`, sorted by 
    - Allows the Next/Prev chapter arrows on the player screen to work even when playback is before the start timestamp of the first chapter.
 9. **Player as Default Page** (`fixes`):
    - Added **Player** to **Settings → User interface → Default page** so the app can launch directly into the full-screen player and return to it on Back press.
-10. **Ignore Unwanted Bluetooth Auto-Play** (`improve_player`):
-    - Ignores automatic `KEYCODE_MEDIA_PLAY` and Bluetooth playback resumption events immediately after a Bluetooth device connects (5-second window) when not actively playing, while keeping manual earphone pause/resume clicks working.
+10. **Ignore Unwanted Bluetooth Auto-Play & Cold-Start Playback** (`improve_player`, `no_cold_start_playback`):
+    - Ignores automatic `KEYCODE_MEDIA_PLAY` events immediately after a Bluetooth device connects (5-second window) when not actively playing, while keeping manual earphone pause/resume clicks working.
+    - Prevents earphone/Bluetooth buttons from cold-starting AntennaPod after it is closed, and automatically stops the playback service and removes the lock-screen notification after 10 minutes of being paused.
 11. **Minimize App on Back Press from Full-Screen Player** (`improve_player`):
     - Pressing Back while the full-screen player is expanded minimizes the UI (`moveTaskToBack(true)`) while playback continues in the background.
 12. **Remove "Clear queue" from Queue Overflow Menu** (`improve_queue`):
