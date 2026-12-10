@@ -1,8 +1,12 @@
 package de.danoeh.antennapod.playback.service;
 
+import android.app.AlarmManager;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
@@ -16,6 +20,7 @@ import android.webkit.URLUtil;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
+import androidx.core.content.ContextCompat;
 import androidx.core.util.Pair;
 import androidx.media3.common.DeviceInfo;
 import androidx.media3.common.ForwardingPlayer;
@@ -91,7 +96,8 @@ import java.util.concurrent.TimeUnit;
 public class Media3PlaybackService extends MediaLibraryService {
     private static final String TAG = "M3PlaybackService";
     private static final long POSITION_SAVE_INTERVAL_MS = 5000;
-    private static final long IDLE_STOP_DELAY_MINUTES = 10;
+    private static final String ACTION_IDLE_STOP = "de.danoeh.antennapod.ACTION_IDLE_STOP";
+    private static final long IDLE_STOP_DELAY_MS = 10 * 60 * 1000L;
     private ExoPlayer exoPlayer;
     private Player player;
     private MediaLibrarySession mediaSession;
@@ -101,7 +107,6 @@ public class Media3PlaybackService extends MediaLibraryService {
     private Disposable mediaLoaderDisposable;
     private Disposable positionObserverDisposable;
     private Disposable queueLoaderDisposable;
-    private Disposable idleStopDisposable;
     private long lastPositionSaveTime = 0;
     private String playedMediaId = null;
     private int playbackStartPosition = -1;
@@ -127,6 +132,9 @@ public class Media3PlaybackService extends MediaLibraryService {
         if (audioManager != null) {
             audioManager.registerAudioDeviceCallback(audioDeviceCallback, null);
         }
+        IntentFilter idleStopFilter = new IntentFilter(ACTION_IDLE_STOP);
+        idleStopFilter.addAction(Intent.ACTION_SCREEN_ON);
+        ContextCompat.registerReceiver(this, idleStopReceiver, idleStopFilter, ContextCompat.RECEIVER_NOT_EXPORTED);
 
         exoPlayer = ExoPlayerUtils.buildPlayer(this);
         exoPlayer.addListener(new Player.Listener() {
@@ -499,6 +507,7 @@ public class Media3PlaybackService extends MediaLibraryService {
         PlaybackService.isRunning = false;
         cancelPositionObserver();
         cancelIdleStop();
+        unregisterReceiver(idleStopReceiver);
         if (sleepTimer != null) {
             sleepTimer.stop();
             sleepTimer = null;
@@ -610,19 +619,49 @@ public class Media3PlaybackService extends MediaLibraryService {
         }
     }
 
-    @UnstableApi
+    private long pausedAtElapsedMs = 0;
+
+    private final BroadcastReceiver idleStopReceiver = new BroadcastReceiver() {
+        @Override
+        @OptIn(markerClass = UnstableApi.class)
+        public void onReceive(Context context, Intent intent) {
+            if (intent != null && Intent.ACTION_SCREEN_ON.equals(intent.getAction())) {
+                if (!PlaybackService.isRunning && pausedAtElapsedMs > 0
+                        && SystemClock.elapsedRealtime() - pausedAtElapsedMs >= IDLE_STOP_DELAY_MS) {
+                    stopAfterIdle();
+                }
+                return;
+            }
+            stopAfterIdle();
+        }
+    };
+
+    private PendingIntent getIdleStopPendingIntent() {
+        Intent intent = new Intent(ACTION_IDLE_STOP).setPackage(getPackageName());
+        return PendingIntent.getBroadcast(this, 0, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
     private void scheduleIdleStop() {
-        cancelIdleStop();
-        idleStopDisposable = Observable.timer(IDLE_STOP_DELAY_MINUTES, TimeUnit.MINUTES)
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(ignored -> stopAfterIdle(),
-                        error -> Log.e(TAG, "Idle stop timer error", error));
+        pausedAtElapsedMs = SystemClock.elapsedRealtime();
+        AlarmManager alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+        if (alarmManager == null) {
+            return;
+        }
+        long triggerAtMs = pausedAtElapsedMs + IDLE_STOP_DELAY_MS;
+        PendingIntent pendingIntent = getIdleStopPendingIntent();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            alarmManager.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAtMs, pendingIntent);
+        } else {
+            alarmManager.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAtMs, pendingIntent);
+        }
     }
 
     private void cancelIdleStop() {
-        if (idleStopDisposable != null) {
-            idleStopDisposable.dispose();
-            idleStopDisposable = null;
+        pausedAtElapsedMs = 0;
+        AlarmManager alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+        if (alarmManager != null) {
+            alarmManager.cancel(getIdleStopPendingIntent());
         }
     }
 
@@ -631,17 +670,28 @@ public class Media3PlaybackService extends MediaLibraryService {
         if (PlaybackService.isRunning) {
             return;
         }
+        cancelIdleStop();
         saveCurrentPosition();
+        if (sleepTimer != null) {
+            sleepTimer.stop();
+            sleepTimer = null;
+        }
         if (player != null) {
             player.stop();
             player.clearMediaItems();
         }
         currentPlayable = null;
+        if (mediaSession != null) {
+            removeSession(mediaSession);
+            mediaSession.release();
+            mediaSession = null;
+        }
         stopForeground(STOP_FOREGROUND_REMOVE);
         NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (notificationManager != null) {
             notificationManager.cancel(R.id.notification_playing);
         }
+        serviceCreated = false;
         stopSelf();
     }
 
