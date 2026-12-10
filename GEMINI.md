@@ -6,6 +6,7 @@
 - Prefer using an existing branch, if topic is similar to a change, than on creating a new branch. Create a new branch only if the change does not match to any existing branch.
 
 ## Building & Testing
+- Do not build without being asked for.
 - Builds are always signed **Play Release** (`playRelease`) APKs using `.\build_release.bat`.
 - In PowerShell, load the Windows Machine environment variables (`JAVA_HOME`, `ANDROID_HOME`, and `Path`) before running `.\build_release.bat`.
 - Never commit `build_release.bat` or `*.jks`.

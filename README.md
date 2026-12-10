@@ -21,6 +21,8 @@ https://github.com/tsahiasher/AntennaPod/releases
 - Queue: tapping the download button on an undownloaded episode now offers/starts a download (including the mobile data prompt when not on Wi-Fi), matching the Episodes page instead of streaming
 - Playback: earphone/Bluetooth button clicks no longer cold-start AntennaPod after it has been closed
 - Playback: automatically stop the playback service and dismiss the lock-screen notification after 10 minutes of being paused
+- Player: enlarged the episode title to `20sp` bold for better readability
+- Player: added a vibration pulse and toast confirmation when long-pressing the Skip button to skip and delete an episode
 
 ### Previous Releases
 
@@ -52,14 +54,14 @@ https://github.com/tsahiasher/AntennaPod/releases
 All changes below are branched from `master` and merged into `fixes`, sorted by order of importance:
 
 1. **Redesigned Audio Player Screen Layout** (`improve_player`):
-   - Enlarged timestamp font size (`18sp`) for better readability.
+   - Enlarged episode title (`20sp` bold) and timestamp font size (`18sp`) for better readability.
    - Replaced the cramped single-row controls with a spacious 2-row layout (`36dp` horizontal padding) and an enlarged **`116dp`** centered Play/Pause button: Rewind (top-left), Fast Forward (top-right), Play/Pause (center), Playback Speed (bottom-left), and Skip/Delete (bottom-right).
 2. **Short-Press Skip vs. Long-Press Delete & Mark as Played** (`skip_button`):
    - Removed the global *"Keep skipped episodes"* setting.
    - **Short press** on Skip keeps the current episode and jumps to the next one.
-   - **Long press** on Skip marks the episode as played, removes it from the queue, deletes its downloaded file, and moves to the next episode (preserving play/pause state: starts playing next only if the player was playing).
-3. **One-Tap Play & Auto-Open Full-Screen Player** (`improve_player`):
-   - In the **Queue** screen, tapping either the episode row or the right button plays the episode and opens the full-screen player.
+   - **Long press** on Skip triggers a vibration pulse and confirmation toast, marks the episode as played, removes it from the queue, deletes its downloaded file, and moves to the next episode (preserving play/pause state: starts playing next only if the player was playing).
+3. **One-Tap Play & Auto-Open Full-Screen Player** (`improve_player`, `queue_download_button`):
+   - In the **Queue** screen, tapping the episode row plays the episode and opens the full-screen player, while the right action button matches the Episodes page (offers/starts a download for undownloaded episodes).
    - In **Episodes**, **Inbox**, **Downloads**, and **Playback History**, tapping a **downloaded** episode plays it and opens the full-screen player (undownloaded episodes still open show notes).
    - On **any screen**, tapping a Play action button plays the episode and opens the full-screen player.
    - Added **Episode Notes** to the long-press context menu on all episode list screens so show notes remain one long-press away without interrupting background playback.
