@@ -69,8 +69,9 @@
             android:paddingBottom="2dp"
             android:textColor="?android:attr/textColorPrimary"
             android:textIsSelectable="false"
-            android:textSize="@dimen/text_size_small"
-            android:layout_marginBottom="32dp"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="16dp"
             tools:text="Episode" />
 
     </LinearLayout>
