@@ -1,6 +1,11 @@
 package de.danoeh.antennapod.ui.screen.playback.audio;
 
+import android.content.Context;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.os.VibratorManager;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
@@ -11,6 +16,7 @@ import android.widget.ImageButton;
 import android.widget.ProgressBar;
 import android.widget.SeekBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -258,12 +264,40 @@ public class AudioPlayerFragment extends Fragment implements
         });
         butSkip.setOnLongClickListener(v -> {
             if (BuildConfig.USE_MEDIA3_PLAYBACK_SERVICE) {
+                vibrateLongPress();
+                if (getContext() != null) {
+                    Toast.makeText(getContext(), R.string.episode_skipped_and_deleted, Toast.LENGTH_SHORT).show();
+                }
                 PlaybackController.bindToMedia3Service(getContext(), controller ->
                         controller.sendCustomCommand(
                                 MediaLibrarySessionCallback.SESSION_COMMAND_SKIP_AND_DELETE_EPISODE, Bundle.EMPTY));
             }
             return true;
         });
+    }
+
+    private void vibrateLongPress() {
+        Context context = getContext();
+        if (context == null) {
+            return;
+        }
+        final Vibrator vibrator;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            VibratorManager vibratorManager = (VibratorManager)
+                    context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
+            vibrator = vibratorManager != null ? vibratorManager.getDefaultVibrator() : null;
+        } else {
+            vibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
+        }
+        if (vibrator == null) {
+            return;
+        }
+        final int duration = 60;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            vibrator.vibrate(VibrationEffect.createOneShot(duration, VibrationEffect.DEFAULT_AMPLITUDE));
+        } else {
+            vibrator.vibrate(duration);
+        }
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)
