@@ -3,6 +3,7 @@
 ## Branching & Merging
 - Always create new feature/fix branches from `fixes`.
 - Never develop or push code directly onto `fixes`. Always make changes on a dedicated feature/fix branch and then merge that branch into `fixes`.
+- Prefer using an existing branch, if topic is similar to a change, than on creating a new branch. Create a new branch only if the change does not match to any existing branch.
 
 ## Building & Testing
 - Builds are always signed **Play Release** (`playRelease`) APKs using `.\build_release.bat`.
