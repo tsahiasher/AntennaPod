@@ -100,7 +100,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:layout_marginBottom="12dp"
                 android:paddingLeft="8dp"
                 android:paddingRight="8dp">
 
@@ -135,18 +134,98 @@
             <RelativeLayout
                 android:id="@+id/player_control"
                 android:layout_width="match_parent"
-                android:layout_height="176dp"
-                android:layout_marginBottom="20dp"
-                android:paddingStart="36dp"
-                android:paddingLeft="36dp"
-                android:paddingEnd="36dp"
-                android:paddingRight="36dp">
+                android:layout_height="188dp"
+                android:layout_marginBottom="20dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="100dp"
+                    android:layout_alignParentTop="true"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/butRev"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:contentDescription="@string/rewind_label"
+                        android:focusable="true"
+                        android:orientation="vertical">
+
+                        <ImageView
+                            android:layout_width="@dimen/audioplayer_playercontrols_length"
+                            android:layout_height="@dimen/audioplayer_playercontrols_length"
+                            android:layout_marginStart="36dp"
+                            android:layout_marginLeft="36dp"
+                            android:layout_marginTop="12dp"
+                            android:importantForAccessibility="no"
+                            android:scaleType="fitCenter"
+                            app:srcCompat="@drawable/ic_fast_rewind"
+                            tools:srcCompat="@drawable/ic_fast_rewind" />
+
+                        <TextView
+                            android:id="@+id/txtvRev"
+                            android:layout_width="@dimen/audioplayer_playercontrols_length"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="36dp"
+                            android:layout_marginLeft="36dp"
+                            android:clickable="false"
+                            android:gravity="center"
+                            android:text="30"
+                            android:textColor="?android:attr/textColorSecondary"
+                            android:textSize="13sp" />
+
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/butFF"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:contentDescription="@string/fast_forward_label"
+                        android:focusable="true"
+                        android:gravity="end"
+                        android:orientation="vertical">
+
+                        <ImageView
+                            android:layout_width="@dimen/audioplayer_playercontrols_length"
+                            android:layout_height="@dimen/audioplayer_playercontrols_length"
+                            android:layout_marginTop="12dp"
+                            android:layout_marginEnd="36dp"
+                            android:layout_marginRight="36dp"
+                            android:importantForAccessibility="no"
+                            android:scaleType="fitCenter"
+                            app:srcCompat="@drawable/ic_fast_forward"
+                            tools:srcCompat="@drawable/ic_fast_forward" />
+
+                        <TextView
+                            android:id="@+id/txtvFF"
+                            android:layout_width="@dimen/audioplayer_playercontrols_length"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="36dp"
+                            android:layout_marginRight="36dp"
+                            android:clickable="false"
+                            android:gravity="center"
+                            android:text="30"
+                            android:textColor="?android:attr/textColorSecondary"
+                            android:textSize="13sp" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
 
                 <de.danoeh.antennapod.ui.screen.playback.PlayButton
                     android:id="@+id/butPlay"
                     android:layout_width="116dp"
                     android:layout_height="116dp"
-                    android:layout_centerInParent="true"
+                    android:layout_alignParentTop="true"
+                    android:layout_centerHorizontal="true"
+                    android:layout_marginTop="42dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/pause_label"
                     android:padding="20dp"
@@ -157,44 +236,20 @@
                 <de.danoeh.antennapod.ui.common.CircularProgressBar
                     android:layout_width="116dp"
                     android:layout_height="116dp"
-                    android:layout_centerInParent="true"
+                    android:layout_alignParentTop="true"
+                    android:layout_centerHorizontal="true"
+                    android:layout_marginTop="42dp"
                     app:foregroundColor="?attr/action_icon_color" />
 
                 <ProgressBar
                     android:id="@+id/progLoading"
                     android:layout_width="116dp"
                     android:layout_height="116dp"
-                    android:layout_centerInParent="true"
+                    android:layout_alignParentTop="true"
+                    android:layout_centerHorizontal="true"
+                    android:layout_marginTop="42dp"
                     android:visibility="gone"
                     style="?android:attr/progressBarStyle" />
-
-                <ImageButton
-                    android:id="@+id/butRev"
-                    android:layout_width="@dimen/audioplayer_playercontrols_length"
-                    android:layout_height="@dimen/audioplayer_playercontrols_length"
-                    android:layout_alignParentTop="true"
-                    android:layout_alignParentStart="true"
-                    android:layout_alignParentLeft="true"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/rewind_label"
-                    android:scaleType="fitCenter"
-                    app:srcCompat="@drawable/ic_fast_rewind"
-                    tools:srcCompat="@drawable/ic_fast_rewind" />
-
-                <TextView
-                    android:id="@+id/txtvRev"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_below="@id/butRev"
-                    android:layout_alignStart="@id/butRev"
-                    android:layout_alignLeft="@id/butRev"
-                    android:layout_alignEnd="@id/butRev"
-                    android:layout_alignRight="@id/butRev"
-                    android:clickable="false"
-                    android:gravity="center"
-                    android:text="30"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="13sp" />
 
                 <TextView
                     android:id="@+id/txtvPlaybackSpeed"
@@ -203,6 +258,8 @@
                     android:layout_alignParentBottom="true"
                     android:layout_alignParentStart="true"
                     android:layout_alignParentLeft="true"
+                    android:layout_marginStart="36dp"
+                    android:layout_marginLeft="36dp"
                     android:clickable="false"
                     android:gravity="center"
                     android:text="1.00"
@@ -217,39 +274,13 @@
                     android:layout_above="@id/txtvPlaybackSpeed"
                     android:layout_alignParentStart="true"
                     android:layout_alignParentLeft="true"
+                    android:layout_marginStart="36dp"
+                    android:layout_marginLeft="36dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/playback_speed"
                     android:scaleType="fitCenter"
                     app:foregroundColor="?attr/action_icon_color"
                     app:srcCompat="@drawable/ic_playback_speed" />
-
-                <ImageButton
-                    android:id="@+id/butFF"
-                    android:layout_width="@dimen/audioplayer_playercontrols_length"
-                    android:layout_height="@dimen/audioplayer_playercontrols_length"
-                    android:layout_alignParentTop="true"
-                    android:layout_alignParentEnd="true"
-                    android:layout_alignParentRight="true"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/fast_forward_label"
-                    android:scaleType="fitCenter"
-                    app:srcCompat="@drawable/ic_fast_forward"
-                    tools:srcCompat="@drawable/ic_fast_forward" />
-
-                <TextView
-                    android:id="@+id/txtvFF"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_below="@id/butFF"
-                    android:layout_alignStart="@id/butFF"
-                    android:layout_alignLeft="@id/butFF"
-                    android:layout_alignEnd="@id/butFF"
-                    android:layout_alignRight="@id/butFF"
-                    android:clickable="false"
-                    android:gravity="center"
-                    android:text="30"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="13sp" />
 
                 <ImageButton
                     android:id="@+id/butSkip"
@@ -258,6 +289,8 @@
                     android:layout_alignParentBottom="true"
                     android:layout_alignParentEnd="true"
                     android:layout_alignParentRight="true"
+                    android:layout_marginEnd="36dp"
+                    android:layout_marginRight="36dp"
                     android:layout_marginBottom="18dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/skip_episode_label"
