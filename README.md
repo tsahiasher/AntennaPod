@@ -23,6 +23,8 @@ https://github.com/tsahiasher/AntennaPod/releases
 - Playback: automatically stop the playback service and dismiss the lock-screen notification after 10 minutes of being paused
 - Player: enlarged the episode title to `20sp` bold for better readability
 - Player: added a vibration pulse and toast confirmation when long-pressing the Skip button to skip and delete an episode
+- Player: enlarged the Rewind and Fast Forward touch areas across the top-left and top-right halves of the controls (keeping Play/Pause and the bottom buttons unchanged)
+- Player: long-pressing Rewind or Fast Forward now repeats seeking continuously while held instead of opening the skip-interval dialog
 
 ### Previous Releases
 
@@ -56,6 +58,7 @@ All changes below are branched from `master` and merged into `fixes`, sorted by 
 1. **Redesigned Audio Player Screen Layout** (`improve_player`):
    - Enlarged episode title (`20sp` bold) and timestamp font size (`18sp`) for better readability.
    - Replaced the cramped single-row controls with a spacious 2-row layout (`36dp` horizontal padding) and an enlarged **`116dp`** centered Play/Pause button: Rewind (top-left), Fast Forward (top-right), Play/Pause (center), Playback Speed (bottom-left), and Skip/Delete (bottom-right).
+   - Expanded Rewind and Fast Forward touch targets across the top-left and top-right halves of the controls, and replaced their long-press settings dialog with continuous repeat seeking while held.
 2. **Short-Press Skip vs. Long-Press Delete & Mark as Played** (`skip_button`):
    - Removed the global *"Keep skipped episodes"* setting.
    - **Short press** on Skip keeps the current episode and jumps to the next one.
