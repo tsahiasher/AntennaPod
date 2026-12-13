@@ -1,8 +1,11 @@
 package de.danoeh.antennapod.ui.screen.playback.audio;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
@@ -10,6 +13,7 @@ import android.util.Log;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
@@ -62,7 +66,6 @@ import de.danoeh.antennapod.BuildConfig;
 import de.danoeh.antennapod.R;
 import de.danoeh.antennapod.activity.MainActivity;
 import de.danoeh.antennapod.ui.common.Converter;
-import de.danoeh.antennapod.ui.screen.feed.preferences.SkipPreferenceDialog;
 import de.danoeh.antennapod.event.FeedItemEvent;
 import de.danoeh.antennapod.event.PlayerErrorEvent;
 import de.danoeh.antennapod.event.PlayerStatusEvent;
@@ -89,6 +92,7 @@ import io.reactivex.rxjava3.schedulers.Schedulers;
 public class AudioPlayerFragment extends Fragment implements
         ChapterSeekBar.OnSeekBarChangeListener, MaterialToolbar.OnMenuItemClickListener {
     public static final String TAG = "AudioPlayerFragment";
+    private static final long SEEK_REPEAT_INTERVAL_MS = 200;
     public static final int POS_COVER = 0;
     public static final int POS_DESCRIPTION = 1;
     private static final int NUM_CONTENT_FRAGMENTS = 2;
@@ -114,6 +118,7 @@ public class AudioPlayerFragment extends Fragment implements
     private boolean showTimeLeft;
     private boolean seekedToChapterStart = false;
     private int currentChapterIndex = -1;
+    private final Handler repeatHandler = new Handler(Looper.getMainLooper());
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater,
@@ -195,7 +200,7 @@ public class AudioPlayerFragment extends Fragment implements
     }
 
     private void setupControlButtons() {
-        butRev.setOnClickListener(v -> {
+        setupRepeatableSeekButton(butRev, () -> {
             if (BuildConfig.USE_MEDIA3_PLAYBACK_SERVICE) {
                 final FeedMedia media = currentMedia;
                 PlaybackController.bindToMedia3Service(getContext(), controller -> {
@@ -212,11 +217,6 @@ public class AudioPlayerFragment extends Fragment implements
                                 - UserPreferences.getRewindSecs() * 1000));
             }
         });
-        butRev.setOnLongClickListener(v -> {
-            SkipPreferenceDialog.showSkipPreference(getContext(),
-                    SkipPreferenceDialog.SkipDirection.SKIP_REWIND, txtvRev);
-            return true;
-        });
         butPlay.setOnClickListener(v -> {
             if (PlaybackService.isRunning
                     && PlaybackPreferences.getCurrentPlayerStatus() == PlaybackPreferences.PLAYER_STATUS_PLAYING) {
@@ -232,7 +232,7 @@ public class AudioPlayerFragment extends Fragment implements
                         .start();
             }
         });
-        butFF.setOnClickListener(v -> {
+        setupRepeatableSeekButton(butFF, () -> {
             if (BuildConfig.USE_MEDIA3_PLAYBACK_SERVICE) {
                 final FeedMedia media = currentMedia;
                 PlaybackController.bindToMedia3Service(getContext(), controller -> {
@@ -248,11 +248,6 @@ public class AudioPlayerFragment extends Fragment implements
                         playbackService.seekTo(playbackService.getCurrentPosition()
                                 + UserPreferences.getFastForwardSecs() * 1000));
             }
-        });
-        butFF.setOnLongClickListener(v -> {
-            SkipPreferenceDialog.showSkipPreference(getContext(),
-                    SkipPreferenceDialog.SkipDirection.SKIP_FORWARD, txtvFF);
-            return false;
         });
         butSkip.setOnClickListener(v -> {
             if (BuildConfig.USE_MEDIA3_PLAYBACK_SERVICE) {
@@ -298,6 +293,32 @@ public class AudioPlayerFragment extends Fragment implements
         } else {
             vibrator.vibrate(duration);
         }
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private void setupRepeatableSeekButton(View button, Runnable action) {
+        Runnable repeatRunnable = new Runnable() {
+            @Override
+            public void run() {
+                if (getContext() == null) {
+                    return;
+                }
+                action.run();
+                repeatHandler.postDelayed(this, SEEK_REPEAT_INTERVAL_MS);
+            }
+        };
+        button.setOnClickListener(v -> action.run());
+        button.setOnLongClickListener(v -> {
+            repeatHandler.removeCallbacksAndMessages(null);
+            repeatRunnable.run();
+            return true;
+        });
+        button.setOnTouchListener((v, event) -> {
+            if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
+                repeatHandler.removeCallbacksAndMessages(null);
+            }
+            return false;
+        });
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)
@@ -408,6 +429,7 @@ public class AudioPlayerFragment extends Fragment implements
     @Override
     public void onStop() {
         super.onStop();
+        repeatHandler.removeCallbacksAndMessages(null);
         progressIndicator.setVisibility(View.GONE);
         EventBus.getDefault().unregister(this);
         if (disposable != null) {
