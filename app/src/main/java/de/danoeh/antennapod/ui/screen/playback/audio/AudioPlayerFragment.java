@@ -91,10 +91,10 @@ public class AudioPlayerFragment extends Fragment implements
     private TextView txtvPosition;
     private TextView txtvLength;
     private ChapterSeekBar sbPosition;
-    private ImageButton butRev;
+    private View butRev;
     private TextView txtvRev;
     private PlayButton butPlay;
-    private ImageButton butFF;
+    private View butFF;
     private TextView txtvFF;
     private ImageButton butSkip;
     private MaterialToolbar toolbar;
