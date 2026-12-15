@@ -451,6 +451,7 @@ public class QueueFragment extends Fragment implements MaterialToolbar.OnMenuIte
         recyclerView.setAdapter(recyclerAdapter);
 
         swipeRefreshLayout = root.findViewById(R.id.swipeRefresh);
+        swipeRefreshLayout.setEnabled(false);
         swipeRefreshLayout.setDistanceToTriggerSync(getResources().getInteger(R.integer.swipe_refresh_distance));
         swipeRefreshLayout.setOnRefreshListener(() -> FeedUpdateManager.getInstance().runOnceOrAsk(requireContext()));
 

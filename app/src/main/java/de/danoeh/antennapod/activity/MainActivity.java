@@ -357,7 +357,9 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
             drawerToggle.setDrawerIndicatorEnabled(!displayUpArrow);
             drawerToggle.setToolbarNavigationClickListener(v -> getSupportFragmentManager().popBackStack());
         } else if (!displayUpArrow) {
-            toolbar.setNavigationIcon(null);
+            toolbar.setNavigationIcon(R.drawable.ic_refresh);
+            toolbar.setNavigationContentDescription(R.string.refresh_label);
+            toolbar.setNavigationOnClickListener(v -> FeedUpdateManager.getInstance().runOnceOrAsk(this));
         } else {
             toolbar.setNavigationIcon(ThemeUtils.getDrawableFromAttr(this, R.attr.homeAsUpIndicator));
             toolbar.setNavigationOnClickListener(v -> getSupportFragmentManager().popBackStack());

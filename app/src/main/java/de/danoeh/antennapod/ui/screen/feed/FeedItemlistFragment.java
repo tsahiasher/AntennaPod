@@ -186,6 +186,7 @@ public class FeedItemlistFragment extends Fragment implements AdapterView.OnItem
 
         EventBus.getDefault().register(this);
 
+        viewBinding.swipeRefresh.setEnabled(false);
         viewBinding.swipeRefresh.setDistanceToTriggerSync(getResources().getInteger(R.integer.swipe_refresh_distance));
         viewBinding.swipeRefresh.setOnRefreshListener(() ->
                 FeedUpdateManager.getInstance().runOnceOrAsk(requireContext(), feed));
