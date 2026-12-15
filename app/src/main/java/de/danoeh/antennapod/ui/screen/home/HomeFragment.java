@@ -71,6 +71,7 @@ public class HomeFragment extends Fragment implements Toolbar.OnMenuItemClickLis
         populateSectionList();
         updateWelcomeScreenVisibility();
 
+        viewBinding.swipeRefresh.setEnabled(false);
         viewBinding.swipeRefresh.setDistanceToTriggerSync(getResources().getInteger(R.integer.swipe_refresh_distance));
         viewBinding.swipeRefresh.setOnRefreshListener(() ->
                 FeedUpdateManager.getInstance().runOnceOrAsk(requireContext()));
