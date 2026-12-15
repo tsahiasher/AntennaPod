@@ -25,6 +25,7 @@ https://github.com/tsahiasher/AntennaPod/releases
 - Player: added a vibration pulse and toast confirmation when long-pressing the Skip button to skip and delete an episode
 - Player: enlarged the Rewind and Fast Forward touch areas across the top-left and top-right halves of the controls (keeping Play/Pause and the bottom buttons unchanged)
 - Player: long-pressing Rewind or Fast Forward now repeats seeking continuously while held instead of opening the skip-interval dialog
+- UI: disabled pull-to-refresh gesture across all screens, removed Refresh from overflow menus, and added a dedicated Refresh icon on the top-right toolbar
 
 ### Previous Releases
 
@@ -88,6 +89,8 @@ All changes below are branched from `master` and merged into `fixes`, sorted by 
     - Pressing Back while the full-screen player is expanded minimizes the UI (`moveTaskToBack(true)`) while playback continues in the background.
 12. **Remove "Clear queue" from Queue Overflow Menu** (`improve_queue`):
     - Removed the "Clear queue" item from the Queue screen's `⋮` menu to prevent accidentally clearing the queue.
+13. **Dedicated Toolbar Refresh Icon & Disable Pull-to-Refresh** (`improve_queue`):
+    - Disabled the swipe-down pull-to-refresh gesture across all screens to avoid accidental refreshes while scrolling, removed Refresh from overflow menus, and placed a dedicated Refresh icon as the leftmost icon on the top-right toolbar.
 
 ### Redesigned Player Screen Mockup
 
