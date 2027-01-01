@@ -140,10 +140,11 @@ public class Media3PlaybackService extends MediaLibraryService {
         exoPlayer.addListener(new Player.Listener() {
             @Override
             public void onAudioSessionIdChanged(int audioSessionId) {
-                initLoudnessEnhancer(audioSessionId);
+                if (loudnessEnhancer != null) {
+                    initLoudnessEnhancer(audioSessionId);
+                }
             }
         });
-        initLoudnessEnhancer(exoPlayer.getAudioSessionId());
         Player maybeCastPlayer = CastPlayerWrapper.wrap(exoPlayer, this);
         player = new ForwardingPlayer(maybeCastPlayer) {
             @Override
@@ -277,13 +278,18 @@ public class Media3PlaybackService extends MediaLibraryService {
             }
         };
         player.addListener(playerListener);
-        mediaSession = new MediaLibraryService.MediaLibrarySession.Builder(this, player, sessionCallback)
-                .setSessionActivity(new MainActivityStarter(this).withOpenPlayer().getPendingIntent())
-                .build();
+        createMediaSession();
         if (isCasting()) {
             keepServiceRunningWhileCasting();
             loadCurrentMediaWhileCasting();
         }
+    }
+
+    @UnstableApi
+    private void createMediaSession() {
+        mediaSession = new MediaLibraryService.MediaLibrarySession.Builder(this, player, sessionCallback)
+                .setSessionActivity(new MainActivityStarter(this).withOpenPlayer().getPendingIntent())
+                .build();
     }
 
     @UnstableApi
@@ -497,7 +503,12 @@ public class Media3PlaybackService extends MediaLibraryService {
 
     @Nullable
     @Override
+    @OptIn(markerClass = UnstableApi.class)
     public MediaLibrarySession onGetSession(@NonNull MediaSession.ControllerInfo controllerInfo) {
+        if (mediaSession == null && player != null) {
+            createMediaSession();
+            serviceCreated = true;
+        }
         return mediaSession;
     }
 
@@ -666,6 +677,21 @@ public class Media3PlaybackService extends MediaLibraryService {
     }
 
     @UnstableApi
+    private boolean isAndroidAutoConnected() {
+        if (mediaSession == null) {
+            return false;
+        }
+        for (MediaSession.ControllerInfo controller : mediaSession.getConnectedControllers()) {
+            String pkg = controller.getPackageName();
+            if ("com.google.android.projection.gearhead".equals(pkg)
+                    || pkg.startsWith("com.android.car")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @UnstableApi
     private void stopAfterIdle() {
         if (PlaybackService.isRunning) {
             return;
@@ -681,7 +707,8 @@ public class Media3PlaybackService extends MediaLibraryService {
             player.clearMediaItems();
         }
         currentPlayable = null;
-        if (mediaSession != null) {
+        boolean carConnected = isAndroidAutoConnected();
+        if (!carConnected && mediaSession != null) {
             removeSession(mediaSession);
             mediaSession.release();
             mediaSession = null;
@@ -691,8 +718,10 @@ public class Media3PlaybackService extends MediaLibraryService {
         if (notificationManager != null) {
             notificationManager.cancel(R.id.notification_playing);
         }
-        serviceCreated = false;
-        stopSelf();
+        if (!carConnected) {
+            serviceCreated = false;
+            stopSelf();
+        }
     }
 
     @OptIn(markerClass = UnstableApi.class)
@@ -1166,6 +1195,9 @@ public class Media3PlaybackService extends MediaLibraryService {
         if (v > 1) {
             player.setVolume(1.0f);
             try {
+                if (loudnessEnhancer == null && exoPlayer != null) {
+                    initLoudnessEnhancer(exoPlayer.getAudioSessionId());
+                }
                 if (loudnessEnhancer != null) {
                     loudnessEnhancer.setEnabled(true);
                     loudnessEnhancer.setTargetGain((int) (1000 * (v - 1)));
@@ -1178,6 +1210,8 @@ public class Media3PlaybackService extends MediaLibraryService {
             try {
                 if (loudnessEnhancer != null) {
                     loudnessEnhancer.setEnabled(false);
+                    loudnessEnhancer.release();
+                    loudnessEnhancer = null;
                 }
             } catch (Exception e) {
                 Log.d(TAG, e.toString());
