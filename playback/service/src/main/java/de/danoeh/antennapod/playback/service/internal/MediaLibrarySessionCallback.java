@@ -344,7 +344,11 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
     public ListenableFuture<MediaSession.MediaItemsWithStartPosition> onPlaybackResumption(
             @NonNull MediaSession mediaSession, @NonNull MediaSession.ControllerInfo controller) {
         Log.d(TAG, "onPlaybackResumption() called");
-        if (!context.getPackageName().equals(controller.getPackageName())) {
+        String pkg = controller.getPackageName();
+        boolean isAllowedController = context.getPackageName().equals(pkg)
+                || "com.google.android.projection.gearhead".equals(pkg)
+                || pkg.startsWith("com.android.car");
+        if (!isAllowedController) {
             return Futures.immediateFailedFuture(new UnsupportedOperationException());
         }
         return playbackResumption(false);
