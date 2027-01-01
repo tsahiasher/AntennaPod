@@ -16,7 +16,15 @@ https://github.com/tsahiasher/AntennaPod/releases
 
 > **Installing from official AntennaPod:** Because this fork uses the same package ID (`de.danoeh.antennapod`) signed with a different key, export a database backup (*Settings → Import/Export → Database export*) and uninstall official AntennaPod before installing this APK, then import your backup. Google Play will not overwrite this build with official updates.
 
-### Latest Release (v3.13.0-custom.4)
+### Latest Release (v3.13.0-custom.5)
+
+- Android Auto: fixed Play/Pause unresponsiveness on both phone and car screen (kept `MediaSession` alive when Android Auto is connected during idle-stop, recreated session if needed in `onGetSession()`, and allowed Android Auto in `onPlaybackResumption()`)
+- Android Auto: fixed disrupted/choppy audio during screen-off playback by enabling ExoPlayer wake lock (`C.WAKE_MODE_NETWORK`) and only attaching `LoudnessEnhancer` when volume boost is active
+- Context menu: moved **Episode Notes** to the first item in the long-press menu across all episode lists (including Queue)
+
+### Previous Releases
+
+#### v3.13.0-custom.4
 
 - Queue: tapping the download button on an undownloaded episode now offers/starts a download (including the mobile data prompt when not on Wi-Fi), matching the Episodes page instead of streaming
 - Playback: earphone/Bluetooth button clicks no longer cold-start AntennaPod after it has been closed
@@ -26,8 +34,6 @@ https://github.com/tsahiasher/AntennaPod/releases
 - Player: enlarged the Rewind and Fast Forward touch areas across the top-left and top-right halves of the controls (keeping Play/Pause and the bottom buttons unchanged)
 - Player: long-pressing Rewind or Fast Forward now repeats seeking continuously while held instead of opening the skip-interval dialog
 - UI: disabled pull-to-refresh gesture across all screens, removed Refresh from overflow menus, and added a dedicated Refresh icon on the top-right toolbar
-
-### Previous Releases
 
 #### v3.13.0-custom.3
 
@@ -91,6 +97,8 @@ All changes below are branched from `master` and merged into `fixes`, sorted by 
     - Removed the "Clear queue" item from the Queue screen's `⋮` menu to prevent accidentally clearing the queue.
 13. **Dedicated Toolbar Refresh Icon & Disable Pull-to-Refresh** (`improve_queue`):
     - Disabled the swipe-down pull-to-refresh gesture across all screens to avoid accidental refreshes while scrolling, removed Refresh from overflow menus, and placed a dedicated Refresh icon as the leftmost icon on the top-right toolbar.
+14. **Android Auto Playback & Session Stability** (`fix_android_auto`):
+    - Enabled ExoPlayer wake lock (`C.WAKE_MODE_NETWORK`) for reliable screen-off playback, lazy-initialized `LoudnessEnhancer` only when volume boost is active, allowed Android Auto in `onPlaybackResumption()`, and prevented idle-stop from releasing `MediaSession` while Android Auto is connected.
 
 ### Redesigned Player Screen Mockup
 
